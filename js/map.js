@@ -9,9 +9,9 @@ const line = (pts, p = {}) => ({ type: 'Feature', properties: p, geometry: { typ
 const dot = (p, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } });
 
 export let map = null;
-let ready = false;
+let ready = false, broken = false;
 const waiting = [];
-const whenReady = f => ready ? f() : waiting.push(f);
+const whenReady = f => ready ? f() : broken || waiting.push(f);
 
 const TONES = {
   background: ['background-color', '#08080a'],
@@ -36,8 +36,8 @@ async function darkStyle() {
     const road = l.id.startsWith('highway_name');
     if (l.id !== 'highway_name_motorway') l.layout['text-field'] = label;
     delete l.layout['text-transform'];
-    l.layout['text-size'] = l.id === 'place_city_large' ? 17 : road ? 11 : 12;
-    l.paint = { ...l.paint, 'text-color': road ? '#77777f' : '#a5a5ae', 'text-halo-color': '#08080a', 'text-halo-width': 1.4 };
+    l.layout['text-size'] = l.id === 'place_city_large' ? 17 : road ? 12 : 13;
+    l.paint = { ...l.paint, 'text-color': road ? '#8b8b94' : '#b4b4bd', 'text-halo-color': '#08080a', 'text-halo-width': 1.4 };
   }
   s.layers = s.layers.filter(l => !/^road_oneway|^building$/.test(l.id));
   const firstLabel = s.layers.findIndex(l => l.type === 'symbol' && l.id !== 'water_name');
@@ -56,12 +56,16 @@ export async function initMap(el, center) {
   let style;
   try { style = await darkStyle() }
   catch { style = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#08080a' } }] } }
-  const gl = window.maplibregl;
+  const gl = window.maplibregl || {};
   try { gl.setRTLTextPlugin('https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true) } catch {}
-  map = new gl.Map({
+  try { map = new gl.Map({
     container: el, style, center: [center.lon, center.lat], zoom: center.zoom || 14.6, minZoom: 7, maxPitch: 60, attributionControl: false,
     maxBounds: [[33.2, 28.8], [36.9, 34]], dragRotate: false, fadeDuration: 150,
-  });
+  }) } catch (e) { // sem aceleração gráfica: o resto do app continua
+    console.warn('mapa', e); broken = true; waiting.length = 0;
+    document.getElementById(el).innerHTML = '<p class="nomap">Este navegador não conseguiu abrir o mapa. Rotas, horários e guia continuam funcionando.</p>';
+    return null;
+  }
   map.touchZoomRotate.disableRotation();
   map.addControl(new gl.AttributionControl({ compact: true }), 'top-right');
   document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
@@ -199,7 +203,8 @@ export function fly(p, zoom = 14.9, pitch = 0) {
   const q = safePad();
   map.easeTo({ center: [p.lon, p.lat], zoom, pitch, bearing: 0, offset: [(q.left - q.right) / 2, (q.top - q.bottom) / 2], duration: 800 });
 }
-export function box() {
+export function box(near) {
+  if (!map) return { s: near.lat - .012, n: near.lat + .012, w: near.lon - .014, e: near.lon + .014 };
   const b = map.getBounds();
   return { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
 }

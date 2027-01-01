@@ -100,8 +100,8 @@ async function poll() {
   ]);
 }
 async function nearby() {
-  if (!map || map.getZoom() < 12.2) { S.near = []; return moveBuses() }
-  const b = box(), h = (b.n - b.s) * .3, w = (b.e - b.w) * .3;
+  if (map && map.getZoom() < 12.2) { S.near = []; return moveBuses() }
+  const b = box(here0()), h = (b.n - b.s) * .3, w = (b.e - b.w) * .3;
   try {
     S.near = await busesIn({ s: b.s - h, n: b.n + h, w: b.w - w, e: b.e + w });
     moveBuses();
@@ -585,7 +585,7 @@ const DO = {
   hit: d => setPlace(S.hits[d.i]),
   async usegps() { try { const p = await here(); setPlace(S.field === 'casa' ? { ...p, gps: false, name: await nameAt(p.lat, p.lon) || 'Casa' } : p) } catch { toast('Libere a localização para este site nas configurações do navegador.', 'navigation') } },
   swap() { [S.from, S.to] = [S.to, S.from?.gps ? null : S.from]; $('from').value = S.from?.name || ''; $('to').value = S.to?.name || ''; if (S.from && S.to) go(); else $(S.to ? 'from' : 'to').focus() },
-  pick() { enter('pick', ['fit']); aim(); poll() },
+  pick() { if (!map) return toast('O mapa não abriu neste navegador.'); enter('pick', ['fit']); aim(); poll() },
   async picked() {
     const c = map.unproject(aimAt()), name = await nameAt(c.lat, c.lng);
     setPlace({ name: name || 'Ponto no mapa', lat: c.lat, lon: c.lng, city: '' });
@@ -620,17 +620,17 @@ async function boot() {
   draw(); setSheet(['head', .5, 'full'], 1, true);
   watch();
   await initMap('map', S.me && inIsrael(S.me) ? S.me : CENTER);
-  if (S.me) { setMe(S.me); if (inIsrael(S.me)) map.jumpTo({ center: [S.me.lon, S.me.lat] }) }
+  if (S.me) { setMe(S.me); if (map && inIsrael(S.me)) map.jumpTo({ center: [S.me.lon, S.me.lat] }) }
   bend($('locate'));
-  map.on('click', e => {
+  map?.on('click', e => {
     const t = tapped(e.point);
     if (t?.bus && S.view === 'home') return openBus(t.bus);
     if (S.view === 'line' && t?.stop) { const pr = live.get(S.line.leg.tripId)?.pr || S.line.pr, i = pr.stops.findIndex(s => s.id === t.stop); if (i >= 0) { S.line.stop = i; S.line.focus = null; lineDraw(pr); render(); moveBuses() } }
     else if (S.view === 'home') snap(0);
   });
-  map.on('movestart', e => { if (e.originalEvent) S.free = true });
+  map?.on('movestart', e => { if (e.originalEvent) S.free = true });
   let settle;
-  map.on('moveend', e => { if (S.view !== 'home' && S.view !== 'pick') return; clearTimeout(settle); settle = setTimeout(() => { nearby(); if (!S.me || !inIsrael(S.me)) loadDeps() }, 500) });
+  map?.on('moveend', e => { if (S.view !== 'home' && S.view !== 'pick') return; clearTimeout(settle); settle = setTimeout(() => { nearby(); if (!S.me || !inIsrael(S.me)) loadDeps() }, 500) });
   const t = store.get('trip', null);
   if (t?.it && ms(t.it.endTime) + 60 * MIN > Date.now()) { S.from = t.from; S.to = t.to; openTrip(t.it); startGuide(Math.min(t.i, S.steps.length - 1)) }
   else if (S.view === 'home') { fly(S.me && inIsrael(S.me) ? S.me : CENTER); loadDeps(); poll() }

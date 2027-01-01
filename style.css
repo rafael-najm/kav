@@ -32,6 +32,7 @@ a { color: inherit }
 #safetop { top: 0; height: env(safe-area-inset-top) }
 
 #map { position: absolute; inset: 0; background: var(--black); font: inherit }
+.nomap { position: absolute; top: calc(env(safe-area-inset-top) + 24%); left: 40px; right: 40px; text-align: center; color: var(--soft); font-size: 15px }
 #fade { position: absolute; inset: 0 0 auto; height: calc(env(safe-area-inset-top) + 64px); background: linear-gradient(#08080acc, #08080a00); pointer-events: none }
 .maplibregl-ctrl-top-right { top: env(safe-area-inset-top) !important }
 .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(40, 40, 44, .8); color: #ddd; margin: 10px; border-radius: 14px }

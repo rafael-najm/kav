@@ -619,6 +619,7 @@ async function boot() {
   document.body.dataset.view = 'home';
   draw(); setSheet(['head', .5, 'full'], 1, true);
   watch();
+  setTimeout(() => { if (S.view === 'home') loadDeps() }, 1200); // dá tempo de chegar o GPS, mas não espera o mapa
   await initMap('map', S.me && inIsrael(S.me) ? S.me : CENTER);
   if (S.me) { setMe(S.me); if (map && inIsrael(S.me)) map.jumpTo({ center: [S.me.lon, S.me.lat] }) }
   bend($('locate'));

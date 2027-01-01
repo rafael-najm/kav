@@ -219,7 +219,7 @@ export function tapped(pt) {
 // então aprendemos a tradução dali.
 const words = new Map(Object.entries(store.get('words', {})));
 const GENERIC = {
-  'תחנה מרכזית': 'Rodoviária', 'ת. מרכזית': 'Rodoviária', 'מסוף': 'Terminal', 'תל אביב יפו': 'Tel Aviv', 'תל אביב': 'Tel Aviv', 'ירושלים': 'Jerusalem', 'חיפה': 'Haifa',
+  'תחנה מרכזית': 'Rodoviária', 'ת. מרכזית': 'Rodoviária', 'מסוף': 'Terminal', 'ת. מרכזית תל אביב': 'Rodoviária de Tel Aviv', 'ת. מרכזית ירושלים': 'Rodoviária de Jerusalem', 'תל אביב יפו': 'Tel Aviv', 'תל אביב': 'Tel Aviv', 'ירושלים': 'Jerusalem', 'חיפה': 'Haifa',
   'באר שבע': 'Beer Sheva', 'רמת גן': 'Ramat Gan', 'גבעתיים': 'Givatayim', 'חולון': 'Holon', 'בת ים': 'Bat Yam', 'ראשון לציון': 'Rishon LeZion', 'פתח תקווה': 'Petah Tikva',
   'בני ברק': 'Bnei Brak', 'הרצליה': 'Herzliya', 'נתניה': 'Netanya', 'רעננה': "Ra'anana", 'כפר סבא': 'Kfar Saba', 'אשדוד': 'Ashdod', 'אשקלון': 'Ashkelon', 'רחובות': 'Rehovot',
   'מודיעין': 'Modiin', 'לוד': 'Lod', 'רמלה': 'Ramla', 'אילת': 'Eilat', 'טבריה': 'Tiberias', 'עכו': 'Akko', 'נצרת': 'Nazareth', 'קרית אונו': 'Kiryat Ono', 'עירייה': 'Prefeitura', 'רכבת מרכז': 'Estação Savidor',
@@ -230,9 +230,13 @@ const GENERIC = {
   'יצחק רבין': 'Rabin', 'קפלן': 'Kaplan', 'השלום': 'HaShalom', 'ההגנה': 'HaHagana', 'לוינסקי': 'Levinski', 'הרצל': 'Herzl', 'ויצמן': 'Weizmann', 'וייצמן': 'Weizmann', "ז'בוטינסקי": 'Jabotinsky', 'ביאליק': 'Bialik', 'סוקולוב': 'Sokolov', 'בן ציון': 'Ben Tsiyon', 'הבימה': 'Habima', 'היכל התרבות': 'Heichal HaTarbut',
   'לונדון מיניסטור': 'London Ministore', 'רדינג': 'Reading', 'כרמלית': 'Carmelit', 'הלוחמים': 'HaLohamim', 'אלוף שדה': 'Aluf Sadeh', 'עתידים': 'Atidim', 'קריית עתידים': 'Kiryat Atidim', 'קרית עתידים': 'Kiryat Atidim', 'מכללת לוינסקי': 'Levinsky College', 'קניון עזריאלי': 'Azrieli', 'עזריאלי': 'Azrieli', 'שדה דב': 'Sde Dov',
   'אוניברסיטת ת"א': 'Universidade de Tel Aviv', 'אוניברסיטת תל אביב': 'Universidade de Tel Aviv', 'אוניברסיטה': 'Universidade', 'ת. רכבת תל אביב סבידור': 'Estação Savidor', 'ת. רכבת תל אביב - סבידור': 'Estação Savidor', 'נתב"ג': 'Aeroporto Ben Gurion', 'בי"ח שיב"א': 'Hospital Sheba', 'שער מזרחי שיבא': 'Hospital Sheba', 'בי"ח איכילוב': 'Hospital Ichilov', 'בי"ח בילינסון': 'Hospital Beilinson', 'בית רבקה': 'Beit Rivka',
+  'בלפור': 'Balfour', 'נורדאו': 'Nordau', 'שיינקין': 'Sheinkin', 'נחמני': 'Nahmani', 'גורדון': 'Gordon', 'פרישמן': 'Frishman', 'יהודה המכבי': 'Yehuda HaMaccabi', 'בזל': 'Basel', 'כיכר המדינה': 'Kikar HaMedina', 'קיבוץ גלויות': 'Kibbutz Galuyot', 'הרכבת': 'HaRakevet', 'תרס"ט': 'Tarsat',
+  'מסילת ישרים': 'Mesilat Yesharim', 'הנביאים': "HaNevi'im", 'אגריפס': 'Agripas', 'עמק רפאים': 'Emek Refaim', 'חברון': 'Hebron', 'בר אילן': 'Bar Ilan', 'גולדה מאיר': 'Golda Meir', 'ההסתדרות': 'HaHistadrut', 'העצמאות': 'HaAtzmaut', 'רוקח': 'Rokach', 'איינשטיין': 'Einstein', 'החשמונאים': 'HaHashmonaim',
+  'יהודה הלוי': 'Yehuda HaLevi', 'לה גוארדיה': 'La Guardia', 'יגאל אלון': 'Yigal Alon', 'שלבים': 'Shlavim', 'שלמה': 'Shlomo', 'קרליבך': 'Carlebach', 'נחלת בנימין': 'Nahalat Binyamin', 'הכרמל': 'HaCarmel', 'מונטיפיורי': 'Montefiore', 'פינסקר': 'Pinsker', 'בוגרשוב': 'Bograshov', 'טרומפלדור': 'Trumpeldor', 'פנקס': 'Pinkas',
+  'משה שרת': 'Moshe Sharett', 'אחד העם': 'Ahad HaAm', 'שאול המלך': 'Shaul HaMelech', 'דוד המלך': 'King David', 'שלמה המלך': 'Shlomo HaMelech', 'ההגנה/החרש': 'HaHagana', 'החרש': 'HaHarash', 'ישראל גורי': 'Israel Guri', 'קריית שלום': 'Kiryat Shalom', 'בן צבי': 'Ben Zvi', 'על פרשת דרכים': 'Al Parashat Drachim', 'הטייסים': 'HaTayasim', 'אזור תעשייה': 'zona industrial', 'קדמה': 'Kedma',
   'יפו/כיכר השעון': 'Torre do Relógio', 'הכותל המערבי': 'Muro das Lamentações', 'הר הרצל': 'Monte Herzl', 'יד ושם': 'Yad Vashem', 'מחנה יהודה': 'Mahane Yehuda', 'ממילא': 'Mamilla', 'בנייני האומה': "Binyanei HaUma", 'הדסה עין כרם': 'Hadassah Ein Kerem', 'בבלי': 'Bavli', 'תלפיות': 'Talpiot', 'גילה': 'Gilo', 'רמות': 'Ramot', 'פסגת זאב': "Pisgat Ze'ev",
 };
-const clean = s => String(s).replace(/''|״/g, '"').replace(/׳/g, "'").replace(/[–־-]/g, ' ').replace(/\s+/g, ' ').replace(/^(רחוב|רח'|דרך|שדרות|שד'|שד\.)\s+/, '').trim();
+const clean = s => String(s).replace(/''|״/g, '"').replace(/׳/g, "'").replace(/[–־-]/g, ' ').replace(/ת\.(?=\S)/, 'ת. ').replace(/\s+/g, ' ').replace(/^(רחוב|רח'|דרך|שדרות|שד'|שד\.)\s+/, '').trim();
 const fixed = new Map(Object.entries(GENERIC).map(([k, v]) => [clean(k), v]));
 const find = k => fixed.get(k) || words.get(k);
 let lastLearn = 0;

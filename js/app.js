@@ -1,4 +1,4 @@
-import { MIN, TZ, ms, store, inIsrael, isBus, search, nameAt, plan, departures, tripOfBus, profile, busesIn, loadLines, lineInfo, place, etaAt, alongNow, track, routeRef, sameTrip } from './data.js';
+import { MIN, TZ, ms, store, inIsrael, isBus, search, nameAt, plan, departures, tripOfBus, profile, busesIn, loadLines, lineInfo, place, etaAt, lost, alongNow, track, routeRef, sameTrip } from './data.js';
 import { dist, decode, path, project, pointAt, slice } from './geo.js';
 import { map, initMap, setBuses, setRoute, setMe, fit, fly, box, tapped, pad, latin } from './map.js';
 import { $, esc, icon, paint, setSheet, snap, refit, sheetHeight, onSheet, toast, bend, buzz, wide } from './ui.js';
@@ -50,7 +50,9 @@ function info(l) {
   const v = live.get(l.tripId), now = Date.now();
   if (!v?.mine || now - v.mine.rec > 10 * MIN) return null;
   const b = v.mine, [i, j] = ends(l, v.pr), A = v.pr.stops[i], B = v.pr.stops[j];
-  const passed = passedStop(b, A), at = alongNow(b, v.pr, passed ? B.along : A.along, now);
+  const passed = passedStop(b, A);
+  if (lost(b, v.pr, passed ? j : i, now)) return null;
+  const at = alongNow(b, v.pr, passed ? B.along : A.along, now);
   return {
     b, at, i, j, pr: v.pr, passed, done: passedStop(b, B), age: now - b.rec,
     eta: Math.max(now, etaAt(b, v.pr, i)), off: Math.max(now, etaAt(b, v.pr, j)),
@@ -62,7 +64,7 @@ const arr = l => { const x = info(l); return x && !x.done ? x.off : ms(l.endTime
 function status(l) {
   if (!isBus(l)) return ['off', 'Pela tabela'];
   const x = info(l), v = live.get(l.tripId);
-  if (!x) return ms(l.startTime) - Date.now() > 60 * MIN ? ['off', 'Pela tabela'] : !v ? ['off', 'Procurando o ônibus'] : ['off', v.err ? 'Pela tabela, rastreio fora do ar' : 'Pela tabela, ainda sem sinal'];
+  if (!x) return ms(l.startTime) - Date.now() > 60 * MIN ? ['off', 'Pela tabela'] : !v ? ['off', 'Procurando o ônibus'] : ['off', v.err ? 'Pela tabela, rastreio fora do ar' : v.mine ? 'Pela tabela, sinal perdido' : 'Pela tabela, ainda sem sinal'];
   if (x.done) return ['off', 'Já passou do destino'];
   if (x.passed) return ['bad', 'Já passou do seu ponto'];
   if (x.b.waiting) return ['ok', 'No ponto inicial, sai às ' + hm(x.b.start)];
@@ -132,7 +134,7 @@ async function liveDeps() {
     try {
       if (!shapes.has(d.routeId)) shapes.set(d.routeId, profile(d.times[0].tripId));
       const pr = await shapes.get(d.routeId), i = pr.stops.findIndex(s => s.id === d.from.stopId);
-      d.etas = i < 0 ? [] : list.map(b => place(b, pr, now)).filter(b => !passedStop(b, pr.stops[i])).map(b => ({ jid: b.jid, day: b.day, t: Math.max(now, etaAt(b, pr, i)) }));
+      d.etas = i < 0 ? [] : list.map(b => place(b, pr, now)).filter(b => !passedStop(b, pr.stops[i]) && !lost(b, pr, i, now)).map(b => ({ jid: b.jid, day: b.day, t: Math.max(now, etaAt(b, pr, i)) }));
     } catch { shapes.delete(d.routeId) }
   }));
 }
@@ -159,7 +161,7 @@ function moveBuses() {
     for (const b of S.near) { const n = lineInfo(b.line); if (n && now - b.rec < 8 * MIN) put(b, null, n.n, { dim: now - b.rec > 4 * MIN, still: !b.bearing && !b.speed }) }
   } else if (S.view === 'line') {
     const v = live.get(S.line.leg.tripId), next = coming()[0];
-    for (const b of v?.buses || []) put(b, v.pr, label(S.line.leg), { mine: b === next, hold: S.line.stop != null && !passedStop(b, v.pr.stops[S.line.stop]) ? v.pr.stops[S.line.stop].along : undefined });
+    for (const b of v?.buses || []) if (now - b.rec < 6 * MIN || b.waiting) put(b, v.pr, label(S.line.leg), { mine: b === next, hold: S.line.stop != null && !passedStop(b, v.pr.stops[S.line.stop]) ? v.pr.stops[S.line.stop].along : undefined });
   } else {
     const legs = S.view === 'list' ? [S.list?.[0] && rides(S.list[0])[0]].filter(Boolean) : S.it ? rides(S.it) : [];
     for (const l of legs) {
@@ -168,6 +170,7 @@ function moveBuses() {
       const [i, j] = ends(l, v.pr);
       for (const b of v.buses) {
         const me = b === v.mine;
+        if (now - b.rec > 6 * MIN && !b.waiting) continue;
         if (passedStop(b, v.pr.stops[j]) || (!me && (S.view !== 'trip' || passedStop(b, v.pr.stops[i])))) continue;
         put(b, v.pr, label(l), { mine: me, dim: !me, hold: !passedStop(b, v.pr.stops[i]) ? v.pr.stops[i].along : v.pr.stops[j].along });
       }
@@ -350,7 +353,7 @@ const VIEWS = {
       const plan_ = (S.line.times || []).map(x => x.t).filter(t => t > now), t = b ? Math.max(now, etaAt(b, pr, i)) : plan_[0];
       return `<div class="hero"><div><small>${i ? 'Próximo em' : 'Sai de'}</small><strong>${stopName(s)}</strong><small>${stopSub(s)}</small></div>${t ? `<div class="num ${b ? 'on' : ''}">${mins(t - now) < 1 ? '<b class="now">Agora</b>' : `<b>${mins(t - now)}</b><span>min</span>`}</div>` : ''}</div>
         ${b ? lane(pr, b, i, alongNow(b, pr, s.along), 'Este ponto') : `<p class="none">${v?.err ? 'O rastreio não respondeu agora.' : v ? 'Nenhum ônibus desta linha vindo para este ponto agora.' : 'Procurando os ônibus.'}${t ? ' O horário é o da tabela.' : ''}</p>`}
-        ${next.length > 1 ? `<p class="then">Depois: ${next.slice(1, 4).map(x => `<b>${mins(etaAt(x, pr, i) - now)} min</b>`).join(', ')}</p>` : ''}
+        ${next.length > 1 ? `<p class="then">Depois: ${next.slice(1, 4).map(x => `<b>${mins(etaAt(x, pr, i) - now) || 'menos de 1'} min</b>`).join(', ')}</p>` : ''}
         <h2>Pontos da linha</h2><ol class="stops">${pr.stops.map((q, k) => `<li><button data-a="stop" data-i="${k}" aria-pressed="${k === i}"><i></i><span>${stopName(q)}</span>${v?.buses?.some(z => { const a = alongNow(z, pr); return a <= q.along + 30 && a > (pr.stops[k - 1]?.along ?? -1) + 30 }) ? icon('bus-front', 'here') : ''}</button></li>`).join('')}</ol>${credits}`;
     },
   },
@@ -431,7 +434,7 @@ function coming() {
   const v = live.get(S.line?.leg.tripId), i = S.line?.stop;
   if (!v?.pr || i == null) return [];
   const first = b => b.ref === S.line.focus ? 0 : 1;
-  return v.buses.filter(b => !passedStop(b, v.pr.stops[i])).sort((a, b) => first(a) - first(b) || etaAt(a, v.pr, i) - etaAt(b, v.pr, i));
+  return v.buses.filter(b => !passedStop(b, v.pr.stops[i]) && !lost(b, v.pr, i)).sort((a, b) => first(a) - first(b) || etaAt(a, v.pr, i) - etaAt(b, v.pr, i));
 }
 function lineCamera(slow) {
   const v = live.get(S.line.leg.tripId), pr = v?.pr || S.line.pr;
@@ -553,7 +556,7 @@ function guideBody() {
     h += x?.passed ? warn('O ônibus já passou deste ponto. Não entrou?') : gone ? warn('Passou da hora e não há sinal dele.') : '';
     if (!x?.passed) h += `<div class="hero">${m < 1 ? num('Agora', '', x) : num(m, 'min', x)}<div class="side"><strong>${hm(dep(l))}</strong>${stat(l)}</div></div>`;
     if (x && !x.passed) h += lane(x.pr, x.b, x.i, x.at, 'Você');
-    const v = live.get(l.tripId), others = v?.pr ? v.buses.filter(b => b !== v.mine && !passedStop(b, v.pr.stops[ends(l, v.pr)[0]])).map(b => etaAt(b, v.pr, l.ix[0])).filter(t => t > now).sort((a, b) => a - b).slice(0, 2) : [];
+    const v = live.get(l.tripId), others = v?.pr ? v.buses.filter(b => b !== v.mine && !passedStop(b, v.pr.stops[ends(l, v.pr)[0]]) && !lost(b, v.pr, l.ix[0])).map(b => etaAt(b, v.pr, l.ix[0])).filter(t => t > now).sort((a, b) => a - b).slice(0, 2) : [];
     if (others.length) h += `<p class="then">Outros ${bdi(label(l))}: ${others.map(t => `<b>${hm(t)}</b>`).join(' e ')}</p>`;
     cta = 'Entrei';
   }

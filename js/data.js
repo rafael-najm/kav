@@ -181,6 +181,12 @@ export function place(bus, pr, now = Date.now()) {
   return { ...bus, along, waiting: along < 200 && bus.start > now, base: (early ? bus.start : bus.rec) - schedAt(pr.stops, along) };
 }
 export const etaAt = (b, pr, i) => b.base + pr.stops[i].t;
+// sinal velho de quem já devia ter passado: melhor não prometer esse ônibus
+export function lost(b, pr, i, now = Date.now()) {
+  if (b.waiting) return false;
+  const age = now - b.rec;
+  return age > 6 * MIN || (age > 3 * MIN && etaAt(b, pr, i) < now - MIN);
+}
 // entre um sinal e outro o ônibus continua andando: estimamos pela velocidade da tabela, no máximo 3 min
 export function alongNow(b, pr, hold = Infinity, now = Date.now()) {
   if (b.waiting) return b.along;

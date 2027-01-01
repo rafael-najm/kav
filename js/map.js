@@ -28,7 +28,7 @@ const TONES = {
 };
 async function darkStyle() {
   const s = await (await fetch(STYLE)).json();
-  const label = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+  const label = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
   for (const l of s.layers) {
     const t = TONES[l.id];
     if (t) l.paint = { ...l.paint, [t[0]]: t[1] };
@@ -223,8 +223,18 @@ const GENERIC = {
   'באר שבע': 'Beer Sheva', 'רמת גן': 'Ramat Gan', 'גבעתיים': 'Givatayim', 'חולון': 'Holon', 'בת ים': 'Bat Yam', 'ראשון לציון': 'Rishon LeZion', 'פתח תקווה': 'Petah Tikva',
   'בני ברק': 'Bnei Brak', 'הרצליה': 'Herzliya', 'נתניה': 'Netanya', 'רעננה': "Ra'anana", 'כפר סבא': 'Kfar Saba', 'אשדוד': 'Ashdod', 'אשקלון': 'Ashkelon', 'רחובות': 'Rehovot',
   'מודיעין': 'Modiin', 'לוד': 'Lod', 'רמלה': 'Ramla', 'אילת': 'Eilat', 'טבריה': 'Tiberias', 'עכו': 'Akko', 'נצרת': 'Nazareth', 'קרית אונו': 'Kiryat Ono', 'עירייה': 'Prefeitura', 'רכבת מרכז': 'Estação Savidor',
+  'רמת השרון': 'Ramat HaSharon', 'הוד השרון': 'Hod HaSharon', 'קרית גת': 'Kiryat Gat', 'קרית שמונה': 'Kiryat Shmona', 'קרית אתא': 'Kiryat Ata', 'קרית ביאליק': 'Kiryat Bialik', 'קרית מוצקין': 'Kiryat Motzkin', 'קרית ים': 'Kiryat Yam', 'קרית מלאכי': 'Kiryat Malakhi',
+  'יבנה': 'Yavne', 'נס ציונה': 'Ness Ziona', 'אור יהודה': 'Or Yehuda', 'יהוד מונוסון': 'Yehud', 'ראש העין': 'Rosh HaAyin', 'שוהם': 'Shoham', 'בית שמש': 'Beit Shemesh', 'מעלה אדומים': "Ma'ale Adumim", 'דימונה': 'Dimona', 'ערד': 'Arad', 'שדרות': 'Sderot', 'נתיבות': 'Netivot', 'אופקים': 'Ofakim',
+  'כרמיאל': 'Karmiel', 'נהריה': 'Nahariya', 'עפולה': 'Afula', 'חדרה': 'Hadera', 'צפת': 'Safed', 'זכרון יעקב': 'Zikhron Yaakov', 'בית שאן': "Beit She'an", 'גבעת שמואל': 'Givat Shmuel', 'אריאל': 'Ariel', 'ביתר עילית': 'Beitar Illit', 'אלעד': "El'ad", 'יפו': 'Yafo',
+  'דיזנגוף': 'Dizengoff', 'דיזנגוף סנטר': 'Dizengoff Center', 'אלנבי': 'Allenby', 'רוטשילד': 'Rothschild', "המלך ג'ורג'": 'King George', 'אבן גבירול': 'Ibn Gabirol', 'בן יהודה': 'Ben Yehuda', 'הירקון': 'HaYarkon', 'בן גוריון': 'Ben Gurion', 'ארלוזורוב': 'Arlozorov', 'נמיר': 'Namir', 'מנחם בגין': 'Begin', 'בגין': 'Begin',
+  'יצחק רבין': 'Rabin', 'קפלן': 'Kaplan', 'השלום': 'HaShalom', 'ההגנה': 'HaHagana', 'לוינסקי': 'Levinski', 'הרצל': 'Herzl', 'ויצמן': 'Weizmann', 'וייצמן': 'Weizmann', "ז'בוטינסקי": 'Jabotinsky', 'ביאליק': 'Bialik', 'סוקולוב': 'Sokolov', 'בן ציון': 'Ben Tsiyon', 'הבימה': 'Habima', 'היכל התרבות': 'Heichal HaTarbut',
+  'לונדון מיניסטור': 'London Ministore', 'רדינג': 'Reading', 'כרמלית': 'Carmelit', 'הלוחמים': 'HaLohamim', 'אלוף שדה': 'Aluf Sadeh', 'עתידים': 'Atidim', 'קריית עתידים': 'Kiryat Atidim', 'קרית עתידים': 'Kiryat Atidim', 'מכללת לוינסקי': 'Levinsky College', 'קניון עזריאלי': 'Azrieli', 'עזריאלי': 'Azrieli', 'שדה דב': 'Sde Dov',
+  'אוניברסיטת ת"א': 'Universidade de Tel Aviv', 'אוניברסיטת תל אביב': 'Universidade de Tel Aviv', 'אוניברסיטה': 'Universidade', 'ת. רכבת תל אביב סבידור': 'Estação Savidor', 'ת. רכבת תל אביב - סבידור': 'Estação Savidor', 'נתב"ג': 'Aeroporto Ben Gurion', 'בי"ח שיב"א': 'Hospital Sheba', 'שער מזרחי שיבא': 'Hospital Sheba', 'בי"ח איכילוב': 'Hospital Ichilov', 'בי"ח בילינסון': 'Hospital Beilinson', 'בית רבקה': 'Beit Rivka',
+  'יפו/כיכר השעון': 'Torre do Relógio', 'הכותל המערבי': 'Muro das Lamentações', 'הר הרצל': 'Monte Herzl', 'יד ושם': 'Yad Vashem', 'מחנה יהודה': 'Mahane Yehuda', 'ממילא': 'Mamilla', 'בנייני האומה': "Binyanei HaUma", 'הדסה עין כרם': 'Hadassah Ein Kerem', 'בבלי': 'Bavli', 'תלפיות': 'Talpiot', 'גילה': 'Gilo', 'רמות': 'Ramot', 'פסגת זאב': "Pisgat Ze'ev",
 };
-const clean = s => String(s).replace(/''/g, '"').replace(/^(רחוב|רח'|דרך|שדרות|שד'|שד\.)\s+/, '').trim();
+const clean = s => String(s).replace(/''|״/g, '"').replace(/׳/g, "'").replace(/[–־-]/g, ' ').replace(/\s+/g, ' ').replace(/^(רחוב|רח'|דרך|שדרות|שד'|שד\.)\s+/, '').trim();
+const fixed = new Map(Object.entries(GENERIC).map(([k, v]) => [clean(k), v]));
+const find = k => fixed.get(k) || words.get(k);
 let lastLearn = 0;
 function learnNames() {
   if (!map || map.getZoom() < 11.5 || Date.now() - lastLearn < 4000) return;
@@ -234,7 +244,7 @@ function learnNames() {
     let list = [];
     try { list = map.querySourceFeatures('openmaptiles', { sourceLayer }) } catch { return }
     for (const { properties: p } of list) {
-      const en = p['name:en'] || p.name_en || p['name:latin'], he = p.name;
+      const en = p['name:en'] || p['name:latin'], he = p.name;
       if (!he || !en || !/[\u0590-\u05ff]/.test(he) || /[\u0590-\u05ff]/.test(en)) continue;
       const k = clean(he);
       if (!words.has(k)) { words.set(k, en.replace(/\s+(Street|St\.?)$/i, '').replace(/\bBoulevard\b/i, 'Blvd')); n++ }
@@ -246,8 +256,8 @@ const one = s => {
   const k = clean(s);
   if (!k) return '';
   if (!/[\u0590-\u05ff]/.test(k)) return k;
-  if (GENERIC[k] || words.get(k)) return GENERIC[k] || words.get(k);
-  const m = /^(מסוף|ת\. מרכזית|תחנה מרכזית|קניון|צומת|ת\. רכבת|כיכר|ככר)\s+(.+)$/.exec(k), rest = m && (GENERIC[m[2]] || words.get(clean(m[2])));
+  if (find(k)) return find(k);
+  const m = /^(מסוף|ת\. מרכזית|תחנה מרכזית|קניון|צומת|ת\. רכבת|כיכר|ככר)\s+(.+)$/.exec(k), rest = m && find(clean(m[2]));
   return rest ? ({ 'מסוף': 'Terminal', 'קניון': 'Shopping', 'צומת': 'Cruzamento', 'ת. רכבת': 'Estação', 'כיכר': 'Praça', 'ככר': 'Praça' }[m[1]] || 'Rodoviária') + ' ' + rest : null;
 };
 // só devolve se todas as partes tiverem tradução: meio nome confunde mais do que ajuda

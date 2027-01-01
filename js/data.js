@@ -58,8 +58,9 @@ export async function plan(from, to, when, arrive) {
 }
 
 // ---------- o que passa perto ----------
-export async function departures(at, radius = 400, n = 80) {
-  const u = new URLSearchParams({ center: at.lat + ',' + at.lon, radius, exactRadius: true, n });
+// começa 8 min atrás: ônibus atrasado ainda vai passar
+export async function departures(at, radius = 400, minutes = 33) {
+  const u = new URLSearchParams({ center: at.lat + ',' + at.lon, radius, exactRadius: true, n: 1, window: minutes * 60, time: iso(Date.now() - 8 * MIN) });
   const rows = (await getJSON(`${API}/v5/stoptimes?${u}`)).stopTimes || [];
   const by = new Map();
   for (const r of rows) {

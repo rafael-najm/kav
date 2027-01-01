@@ -15,7 +15,10 @@ const stopName = s => bdi(latin(s.name) || s.name);
 const stopSub = s => [latin(s.name) ? bdi(s.name) : '', s.stopCode || s.code ? 'nº ' + esc(s.stopCode || s.code) : ''].filter(Boolean).join(', ');
 const going = h => {
   const p = String(h || '').split('_').map(x => x.trim()).filter(Boolean), t = p.map(x => latin(x));
-  return bdi((t.every(Boolean) ? t : p).reverse().join(', '));
+  if (t.every(Boolean)) return bdi(t.reverse().join(', '));
+  if (p.length === 2 && t[1]) return bdi(t[1]);
+  if (p.length === 2 && t[0]) return bdi(t[0]) + ', ' + bdi(p[1]); // cidade em letras latinas, bairro como está na placa
+  return bdi(p.reverse().join(', '));
 };
 const KIND = { TRAM: ['tram-front', 'bonde'], SUBWAY: ['tram-front', 'metrô leve'], FUNICULAR: ['cable-car', 'funicular'], AERIAL_LIFT: ['cable-car', 'teleférico'], CABLE_CAR: ['cable-car', 'teleférico'] };
 const kind = l => isBus(l) ? ['bus-front', 'ônibus'] : KIND[l.mode] || ['train-front', 'trem'];
@@ -107,14 +110,31 @@ async function nearby() {
     moveBuses();
     await loadLines(S.near.map(x => x.line));
     moveBuses();
-    await Promise.all((S.deps || []).slice(0, 5).map(async d => {
-      const hit = S.near.find(x => sameTrip(x, d.times[0].tripId));
-      if (!hit) return d.live = null;
-      const pr = await profile(d.times[0].tripId), p = place(hit, pr), i = pr.stops.findIndex(s => s.id === d.from.stopId);
-      d.live = i < 0 ? null : { eta: etaAt(p, pr, i), gone: passedStop(p, pr.stops[i]) };
-    }));
+    await liveDeps();
     render();
   } catch {}
+}
+// próxima passagem que dá tempo de pegar: ao vivo quando há sinal, pela tabela quando não há
+function nextFor(d, now) {
+  const reach = now + Math.max(0, walkTime(d.away) - 45000);
+  const on = (d.etas || []).filter(e => e.t >= reach).map(e => ({ t: e.t, on: true }));
+  const off = d.times.filter(x => x.t >= reach && !d.etas?.some(e => sameTrip(e, x.tripId))).map(x => ({ t: x.t }));
+  return [...on, ...off].sort((a, b) => a.t - b.t)[0];
+}
+const board = now => (S.deps || []).filter(d => walkTime(d.away) < 15 * MIN).map(d => ({ d, x: nextFor(d, now) })).filter(r => r.x).sort((a, b) => a.x.t - b.x.t);
+const shapes = new Map(); // um trajeto por linha basta
+async function liveDeps() {
+  const now = Date.now(), near = (S.deps || []).filter(d => d.away < 200).slice(0, 5);
+  const top = new Set([...board(now).slice(0, 9).map(r => r.d), ...near]);
+  await Promise.all([...top].map(async d => {
+    const list = S.near.filter(b => String(b.line) === routeRef(d.routeId) && now - b.rec < 8 * MIN);
+    if (!list.length) return d.etas = [];
+    try {
+      if (!shapes.has(d.routeId)) shapes.set(d.routeId, profile(d.times[0].tripId));
+      const pr = await shapes.get(d.routeId), i = pr.stops.findIndex(s => s.id === d.from.stopId);
+      d.etas = i < 0 ? [] : list.map(b => place(b, pr, now)).filter(b => !passedStop(b, pr.stops[i])).map(b => ({ jid: b.jid, day: b.day, t: Math.max(now, etaAt(b, pr, i)) }));
+    } catch { shapes.delete(d.routeId) }
+  }));
 }
 let depAt = null, depTime = 0;
 async function loadDeps(force) {
@@ -123,9 +143,9 @@ async function loadDeps(force) {
   depAt = { ...at }; depTime = Date.now();
   try {
     let d = await departures(at);
-    if (d.length < 3) d = await departures(at, 900, 40);
-    const old = new Map((S.deps || []).map(x => [x.routeId, x.live]));
-    d.forEach(x => x.live = old.get(x.routeId));
+    if (d.length < 5) d = await departures(at, 900, 100);
+    const old = new Map((S.deps || []).map(x => [x.routeId + x.from.stopId, x.etas]));
+    d.forEach(x => x.etas = old.get(x.routeId + x.from.stopId));
     S.deps = d; S.depErr = false;
   } catch { S.depErr = !S.deps; depTime = 0 }
   render(); nearby();
@@ -243,14 +263,14 @@ const VIEWS = {
         <div class="slide chips"><button data-a="casa">${icon('house')}${casa ? 'Casa' : 'Definir casa'}</button>${rec.map((p, i) => `<button data-a="recent" data-i="${i}">${icon('clock')}<bdi>${esc(latin(p.name) || p.name)}</bdi></button>`).join('')}</div>`;
     },
     body() {
-      const now = Date.now(), list = (S.deps || []).filter(d => walkTime(d.away) < 15 * MIN).map(d => ({ d, t: d.live && !d.live.gone ? d.live.eta : d.live?.gone ? d.times[1]?.t : d.times.find(x => x.t > now - 30000)?.t })).filter(x => x.t).sort((a, b) => a.t - b.t);
-      const rows = list.slice(0, S.more ? 40 : 8).map(({ d, t }) => {
-        const m = mins(t - now), on = d.live && !d.live.gone;
+      const now = Date.now(), list = board(now);
+      const rows = list.slice(0, S.more ? 40 : 8).map(({ d, x }) => {
+        const m = mins(x.t - now), on = x.on;
         return `<button class="dep" data-a="dep" data-r="${esc(d.routeId)}" data-k="${esc(d.routeId)}">${badge(d)}<span class="mid"><b>${going(d.headsign)}</b><small>${stopName(d.from)}, ${far(d.away)}</small></span><span class="eta ${on ? 'on' : ''}">${m < 1 ? '<b class="now">Agora</b>' : `<b>${m}</b><small>min</small>`}</span></button>`;
       }).join('');
       return `${shabbat(now) ? moon : ''}${S.denied ? `<button class="tip go" data-a="locate">${icon('navigation')}<p><b>Ative a localização</b>Para ver o que passa perto de você e receber o guia passo a passo.</p></button>` : ''}
         <h2>${S.me && inIsrael(S.me) ? 'Saindo perto de você' : 'Saindo no centro do mapa'}</h2>
-        ${S.deps ? rows || '<p class="none">Nada sai daqui na próxima hora. Arraste o mapa ou busque um destino.</p>' : S.depErr ? '<p class="none">Os horários não carregaram. <button class="link" data-a="again">Tentar de novo</button></p>' : bones(5)}
+        ${S.deps ? rows || '<p class="none">Nada sai daqui nos próximos minutos. Arraste o mapa ou busque um destino.</p>' : S.depErr ? '<p class="none">Os horários não carregaram. <button class="link" data-a="again">Tentar de novo</button></p>' : bones(5)}
         ${list.length > 8 && !S.more ? '<button class="wide" data-a="more">Ver mais linhas</button>' : ''}
         <p class="key"><i></i>Em verde, o ônibus está sendo visto ao vivo.</p>${credits}`;
     },

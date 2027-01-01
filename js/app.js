@@ -315,9 +315,10 @@ const VIEWS = {
       if (!S.list.length) return `${shabbat(t0) ? moon : ''}<p class="none">Nenhuma rota nesse horário.${shabbat(t0) ? ' Toque no relógio acima e escolha sábado à noite.' : ' Tente outro horário ou um lugar mais perto de uma avenida.'}</p>`;
       return S.list.map((it, i) => {
         const r = rides(it), f = r[0], x = f && info(f), d = f ? dep(f) : 0, m = mins(d - Date.now());
+        const run = x && S.from?.gps && d - Date.now() < (it.legs[0].tripId ? 0 : it.legs[0].duration * 1000) - MIN / 2; // só de correndo
         return `<button class="opt" data-a="open" data-i="${i}" data-k="${esc(it.startTime + (label(f || {}) || ''))}"><span class="top"><b>${dur(it.duration * 1000)}</b><span>${hm(it.startTime)} – ${hm(endOf(it))}</span></span>
           <span class="mix">${it.legs.filter(l => l.tripId || l.duration >= 60).map(l => l.tripId ? `<span class="ride" style="flex-grow:${l.duration}">${label(l) ? bdi(label(l)) : icon(kind(l)[0])}</span>` : `<span class="foot" style="flex-grow:${l.duration}">${icon('walk')}${mins(l.duration * 1000)}</span>`).join('')}</span>
-          <span class="sub">${!f ? 'Dá para ir a pé' : `${x ? '<i class="pulse"></i>' : ''}<span class="${x ? 'on' : ''}">${bdi(label(f) || kind(f)[1])} ${m < 1 ? 'passa agora' : m < 60 ? 'passa em ' + m + ' min' : 'passa às ' + hm(d)}</span>, ${stopName(f.from)}`}</span></button>`;
+          <span class="sub">${!f ? 'Dá para ir a pé' : `${x ? '<i class="pulse"></i>' : ''}<span class="${run ? 'run' : x ? 'on' : ''}">${run ? 'Só correndo: ' : ''}${bdi(label(f) || kind(f)[1])} ${m < 1 ? 'passa agora' : m < 60 ? 'passa em ' + m + ' min' : 'passa às ' + hm(d)}</span>, ${stopName(f.from)}`}</span></button>`;
       }).join('') + credits;
     },
   },
